@@ -2,6 +2,8 @@ module t10-mac-client
 
 go 1.26.1
 
+toolchain go1.27.3
+
 require (
 	github.com/gen2brain/malgo v0.11.26
 	github.com/hraban/opus v0.0.0-20260708213942-bde8e4304501

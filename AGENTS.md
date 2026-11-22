@@ -21,9 +21,9 @@ may be versioned deliberately; separate modules do not prohibit sharing public A
 ## Build and test
 
 ```bash
-go build ./...   # build everything
-go vet ./...     # vet
-go test ./...    # run all tests (terminal rendering; no audio device needed)
+make lint      # go vet, gofmt
+make test      # every test; needs nothing running
+make ci        # what CI runs
 # Run with Auth Service room admission (production pattern):
 go run ./cmd/t10-mac-client -auth-url http://localhost:8081 -username ada@acme.example -password change-me-enterprise-admin -room voice-agent-demo
 # Or in local dev mode (requires LIVEKIT_API_SECRET in .env):
