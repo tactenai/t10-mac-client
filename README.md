@@ -79,7 +79,7 @@ sending silence, even if the room connected successfully.
 
 To also send traces/metrics/logs to the agent stack's observability container
 (`otel-lgtm`, brought up by the same `docker compose up`), uncomment
-`OTEL_EXPORTER_OTLP_ENDPOINT` in `.env` (points to `localhost:4317`) —
+`OTEL_EXPORTER_OTLP_ENDPOINT` in `.env` (points to `http://localhost:4319`, OTLP/HTTP) —
 see `.env.example` and `CLAUDE.md`'s "Observability" section (UI at http://localhost:3002).
 
 ## How it fits together

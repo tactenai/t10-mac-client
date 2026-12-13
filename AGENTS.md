@@ -82,7 +82,9 @@ directly.
   and metrics" section for the full design): `StartTrace` opens a trace for
   connecting and for each text or voice message, `ContextWithTraceparent` joins
   a live turn the agent started, and `StartStage` times stages as child spans +
-  metrics, all no-ops until `SetupOTel` installs a real OTLP pipeline.
+  metrics, all no-ops until `SetupOTel` installs a real OTLP pipeline, through
+  `t10-modkit/telemetry/signals` from `third_party/t10-modkit` (the workspace's
+  `scripts/sync-modkit.sh` keeps that snapshot).
   `cmd/t10-mac-client/main.go` calls `SetupOTel` when `OTEL_EXPORTER_OTLP_ENDPOINT` is set
   (see `.env.example`) and wraps the default slog handler in
   `telemetry.NewLogHandler` so log lines carry `session_id` and `turn_id`.
@@ -91,9 +93,9 @@ directly.
 
 Run the agent stack's `docker compose up` first (from `../livekit-agent`) — it
 brings up `otel-lgtm` (unified Grafana UI at http://localhost:3002 for
-Traces, Metrics, and Logs) alongside the agent itself, with OTLP/gRPC port
-4317 published to the host. Point this client's
-`OTEL_EXPORTER_OTLP_ENDPOINT` (in `.env`) at `localhost:4317` to export
+Traces, Metrics, and Logs) alongside the agent itself, with its OTLP/HTTP
+receiver published to the host at 4319. Point this client's
+`OTEL_EXPORTER_OTLP_ENDPOINT` (in `.env`) at `http://localhost:4319` to export
 the stage spans (`room.mint_token`, `room.connect`, `room.publish_track`,
 `room.chat_exchange`, `client.first_audio`), stage metrics, and slog logs there.
 A client span and the agent spans that produced it are the same trace: the

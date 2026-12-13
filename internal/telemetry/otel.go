@@ -2,89 +2,26 @@ package telemetry
 
 import (
 	"context"
-	"errors"
 	"fmt"
 
-	"go.opentelemetry.io/otel"
-	"go.opentelemetry.io/otel/attribute"
-	"go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploggrpc"
-	"go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetricgrpc"
-	"go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracegrpc"
-	"go.opentelemetry.io/otel/log/global"
-	sdklog "go.opentelemetry.io/otel/sdk/log"
-	sdkmetric "go.opentelemetry.io/otel/sdk/metric"
-	"go.opentelemetry.io/otel/sdk/resource"
-	sdktrace "go.opentelemetry.io/otel/sdk/trace"
+	kittelemetry "github.com/xiant10/t10-modkit/telemetry"
+	"github.com/xiant10/t10-modkit/telemetry/signals"
 )
 
-// SetupOTel wires endpoint (an OTLP/gRPC host:port, e.g. "localhost:4317" —
-// no scheme) up as this process's real trace and metric pipeline: every
-// StartTrace/StartStage span this package produces from here on gets
-// batched and exported, and every StartStage duration/count is exported as
-// a metric. serviceName identifies this process in the backend (e.g.
-// Jaeger's service dropdown) — use a different one per process (agent vs.
-// client).
+// SetupOTel wires endpoint (an OTLP/HTTP URL, such as http://localhost:4319,
+// where the voice worker's compose.yml publishes its collector) up as this
+// process's trace, metric and log pipeline, through t10-modkit's
+// telemetry/signals, as the voice worker does. serviceName identifies this
+// process in the backend.
 //
 // Call the returned shutdown func before the process exits (it flushes
-// anything still buffered) — a deferred call in main is the usual spot.
-// Skipping SetupOTel entirely is also fine: every telemetry.* call already
-// degrades to a correctly-propagating no-op without it, so this is purely
-// additive (see the package doc).
+// anything still buffered). Skipping SetupOTel entirely is also fine: every
+// telemetry.* call already degrades to a correctly-propagating no-op without
+// it, so this is purely additive (see the package doc).
 func SetupOTel(ctx context.Context, serviceName, endpoint string) (shutdown func(context.Context) error, err error) {
-	res, err := resource.New(ctx,
-		resource.WithTelemetrySDK(),
-		resource.WithHost(),
-		resource.WithAttributes(attribute.String("service.name", serviceName)),
-	)
-	if err != nil {
-		return nil, fmt.Errorf("build otel resource: %w", err)
+	if _, ok := kittelemetry.EndpointURL(endpoint); !ok {
+		return nil, fmt.Errorf("OTEL_EXPORTER_OTLP_ENDPOINT must be an OTLP/HTTP URL such as http://localhost:4319, not %q", endpoint)
 	}
-
-	traceExp, err := otlptracegrpc.New(ctx,
-		otlptracegrpc.WithEndpoint(endpoint),
-		otlptracegrpc.WithInsecure(),
-	)
-	if err != nil {
-		return nil, fmt.Errorf("dial otlp trace exporter at %q: %w", endpoint, err)
-	}
-	tp := sdktrace.NewTracerProvider(
-		sdktrace.WithBatcher(traceExp),
-		sdktrace.WithResource(res),
-	)
-
-	metricExp, err := otlpmetricgrpc.New(ctx,
-		otlpmetricgrpc.WithEndpoint(endpoint),
-		otlpmetricgrpc.WithInsecure(),
-	)
-	if err != nil {
-		return nil, fmt.Errorf("dial otlp metric exporter at %q: %w", endpoint, err)
-	}
-	mp := sdkmetric.NewMeterProvider(
-		sdkmetric.WithReader(sdkmetric.NewPeriodicReader(metricExp)),
-		sdkmetric.WithResource(res),
-	)
-
-	// otel.Tracer/otel.Meter handles obtained before this point (including
-	// this package's own package-level tracer/meter vars) are delegating
-	// proxies that start forwarding to these real providers from here on —
-	// no need to recreate this package's tracer/meter/instruments.
-	otel.SetTracerProvider(tp)
-	otel.SetMeterProvider(mp)
-
-	logExp, err := otlploggrpc.New(ctx,
-		otlploggrpc.WithEndpoint(endpoint),
-		otlploggrpc.WithInsecure(),
-	)
-	if err != nil {
-		return nil, fmt.Errorf("dial otlp log exporter at %q: %w", endpoint, err)
-	}
-	lp := sdklog.NewLoggerProvider(
-		sdklog.WithProcessor(sdklog.NewBatchProcessor(logExp)),
-		sdklog.WithResource(res),
-	)
-	global.SetLoggerProvider(lp)
-
-	return func(ctx context.Context) error {
-		return errors.Join(tp.Shutdown(ctx), mp.Shutdown(ctx), lp.Shutdown(ctx))
-	}, nil
+	return signals.Setup(ctx, kittelemetry.Config{Name: serviceName, Endpoint: endpoint, HostResource: true},
+		signals.Options{Metrics: true, Logs: true})
 }
