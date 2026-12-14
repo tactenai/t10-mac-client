@@ -10,7 +10,7 @@ require (
 	github.com/livekit/server-sdk-go/v2 v2.18.1
 	github.com/pion/rtp v1.10.5
 	github.com/pion/webrtc/v4 v4.2.20
-	github.com/xiant10/t10-modkit v0.0.0
+	github.com/tactenai/t10-modkit v0.0.0
 	github.com/zalando/go-keyring v0.2.8
 	go.opentelemetry.io/contrib/bridges/otelslog v0.20.1
 	go.opentelemetry.io/otel v1.47.0
@@ -109,4 +109,4 @@ require (
 	gopkg.in/yaml.v3 v3.0.1 // indirect
 )
 
-replace github.com/xiant10/t10-modkit => ./third_party/t10-modkit
+replace github.com/tactenai/t10-modkit => ./third_party/t10-modkit
