@@ -34,6 +34,15 @@ cp .env.example .env   # fill in DASHSCOPE_API_KEY, OPENAI_*
 docker compose up --build
 ```
 
+For replies from a t10 agent (`LLM_PROVIDER=agent_pi`), the agent's `.env` sets
+`AGENT_URL` to ai-gateway-agent's `/agent`, which places each call the way it
+places a text client's (or `AGENT_URLS`, `AGENT_ROUTES_FILE` or
+`AGENT_CONTROL_URL`, for the worker to place calls itself), and `AGENT_PROFILE`,
+`AGENT_WHEN_BUSY` and `AGENT_SPEAK_PROGRESS`. These were `AGENT_PI_*`: the agent
+won't start with an old name set, and says what replaced it. A call whose routes
+reach no pool with the `voice` capability hears "Sorry, no agent can take this
+call."
+
 On installations without the Compose CLI plugin, use `docker-compose` in
 place of `docker compose`. The configured host LiveKit URL is
 `ws://localhost:8890`; match it in the client `.env`.
