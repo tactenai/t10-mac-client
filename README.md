@@ -1,5 +1,7 @@
 # t10 Mac Client
 
+> **Part of [t10](https://github.com/tactenai/t10)**, the self-hosted platform for AI agents that act for a whole team, each with the permissions of the person who asked. Start there to run everything in about five minutes, and star it if it helps.
+
 A native macOS interactive LiveKit participant CLI client for the t10 voice agent.
 
 ## Project Description
